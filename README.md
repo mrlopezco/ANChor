@@ -1,155 +1,125 @@
-# ANChor ⚓
+# ANChor
 
-A lightweight macOS menu bar app for controlling Bose QuietComfort Ultra Earbuds noise cancellation modes.
+**Noise control for Bose headphones, right from your Mac menu bar.**
+
+ANChor is a lightweight macOS app that sits in the menu bar and lets you switch listening modes, blend noise cancellation, tweak EQ, and check battery — without opening the Bose Music app.
 
 ![macOS](https://img.shields.io/badge/macOS-13%2B-blue)
 ![Swift](https://img.shields.io/badge/Swift-5.9-orange)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-## Features
+### Menu bar
 
-- 🎧 **Menu bar integration** — always accessible, no dock icon
-- 🔋 **Battery levels** — left, right, and case percentages shown in menu bar
-- 🔇 **Noise control** — switch between Quiet and Aware modes with one click
-- ⚡ **Instant switching** — direct RFCOMM/BMAP communication, no app relay needed
+![ANChor menu bar popover](docs/screenshots/dropdown.png)
 
-## Screenshot
+### Settings
 
-![ANChor menu bar](docs/screenshot.png)
+![ANChor Settings — Equalizer](docs/screenshots/settings.png)
 
-The menu bar shows a headphone icon with battery percentage and current mode indicator. Clicking it reveals:
+---
 
-- Device name
-- Battery levels (Left / Right / Case)
-- Noise mode toggles (Quiet ✓ / Aware) with ⌥⌘1 / ⌥⌘2 shortcuts
-- Menu bar display preferences and Quit
+## What you can do
 
-## Supported Devices
+- **Noise Cancellation, Transparency, or Off** — same ideas as Apple’s Control Center, in one click
+- **Noise Level slider** — blend between cancellation and transparency (0–10)
+- **Spatial Audio** — Bose Immersion and Cinema modes
+- **Equalizer** — quick presets (Flat, Bass Boost, Podcast, Bright), a drag-to-tune curve, and two named custom slots
+- **Battery in the menu bar** — headphones show one %, earbuds show left / right / case
+- **Meetings → Noise Cancellation** — optional auto-switch when Zoom, Teams, Webex, or FaceTime is frontmost
+- **Launch at Login** — start ANChor when you sign in
+- **Low-battery alerts** — a notification when charge drops to 20% or below
 
-| Device | Codename | Product ID | Status |
-|--------|----------|-----------|--------|
-| QC Ultra Earbuds (2nd Gen) | edith | 0x4062 | ✅ Tested |
-| QC Ultra Earbuds (1st Gen) | scotty | 0x4072 | Should work* |
+Settings live in a simple multi-page window: **Audio**, **Equalizer**, **Preferences**, **Device**, and **About**.
 
-*These devices use the same BMAP protocol. Contributions with test results welcome!
+---
 
-## Requirements
+## Install (first release)
 
-- macOS 13+ (Ventura or later)
-- Bose earbuds/headphones paired and connected via Bluetooth
-- Xcode Command Line Tools (for building)
+1. Download the latest `ANChor-vX.Y.Z.zip` from [Releases](https://github.com/mrlopezco/ANChor/releases).
+2. Unzip and move **ANChor.app** into `/Applications`.
+3. **First open:** right-click the app → **Open** → confirm.
 
-## Installation
+macOS may warn that the app is from an unidentified developer. That’s expected for this ad-hoc signed build (not Apple notarized yet). After you open it once, it launches normally.
 
-### Download a release (recommended)
-
-1. Grab the latest `ANChor-vX.Y.Z.zip` from the [Releases page](https://github.com/JimmyCalhoun/ANChor/releases).
-2. Unzip and move `ANChor.app` to `/Applications`.
-3. **First launch:** right-click `ANChor.app` → **Open** → confirm. macOS Gatekeeper shows a warning the first time because the build is ad-hoc signed (not notarized through the Apple Developer Program). After the first launch it opens normally.
-
-If you'd rather not right-click, you can also clear the quarantine attribute from a terminal:
+Optional alternative if Gatekeeper blocks you:
 
 ```bash
 xattr -d com.apple.quarantine /Applications/ANChor.app
 ```
 
-### Build from source
+### Requirements
 
-```bash
-git clone https://github.com/JimmyCalhoun/ANChor.git
-cd ANChor
-swift build -c release
-```
+- macOS 13 (Ventura) or later
+- Bose headphones or earbuds paired and connected over Bluetooth
 
-The binary will be at `.build/release/ANChor`.
+ANChor finds your paired Bose device automatically. If several are paired, it prefers the one that’s currently connected.
 
-### Create an app bundle (optional)
+---
 
-```bash
-./scripts/bundle.sh
-# Creates ANChor.app — drag to /Applications
-```
+## How to use
 
-### Run
+1. Click the headphones icon in the menu bar.
+2. Pick **Noise Cancellation**, **Transparency**, or **Off**, or drag **Noise Level** for a custom blend.
+3. Open **Settings…** for Spatial modes, EQ, preferences, device details, and About.
+4. If control stops responding while music still plays, use **Settings → Preferences → Reconnect**, or disconnect/reconnect Bluetooth and try again.
 
-```bash
-# Direct binary
-.build/release/ANChor
+Only one app can own the Bose control channel at a time. Quit Bose Music (or similar) if ANChor can’t connect.
 
-# Or if you created the app bundle
-open ANChor.app
-```
+---
 
-### Launch at Login
+## Supported devices
 
-1. Move `ANChor.app` to `/Applications`
-2. Open **System Settings → General → Login Items**
-3. Click **+** under "Open at Login"
-4. Select `ANChor` from Applications
+| Device | Status |
+|--------|--------|
+| QuietComfort Ultra Headphones (2nd Gen) | Tested |
+| QuietComfort Ultra Earbuds (2nd Gen) | Tested |
+| QuietComfort Ultra Earbuds (1st Gen) | Should work* |
 
-## Configuration
+\*Same Bose messaging protocol. Reports from other Bose models (QC45, NC700, etc.) are welcome.
 
-ANChor **automatically discovers** paired Bose devices — no manual setup required. It scans your paired Bluetooth devices for known Bose name patterns and connects to the first one found (preferring already-connected devices).
-
-If multiple Bose devices are paired, it will connect to whichever is currently active.
-
-## How It Works
-
-ANChor communicates with Bose devices using the **BMAP (Bose Messaging and Protocol)** over Classic Bluetooth RFCOMM channel 2. This is the same protocol the Bose Music app uses.
-
-### Protocol Overview
-
-```
-Packet: [fblock_id, function_id, operator, payload_length, ...payload]
-
-Operators:
-  0x01 = GET    (read a value)
-  0x05 = START  (trigger action, e.g. mode switch)
-
-Key addresses:
-  [31.3] = Current noise mode (0=Quiet, 1=Aware)
-  [2.2]  = Battery levels
-  [1.5]  = CNC level (0-10 slider)
-  [0.5]  = Firmware version
-```
-
-### Mode Switching
-
-```
-TX: [0x1F, 0x03, 0x05, 0x02, mode_idx, announce_flag]
-RX: [0x1F, 0x03, 0x06, 0x01, new_mode_idx]  (RESULT = success)
-```
-
-## Known Limitations
-
-- **macOS only** — uses IOBluetooth framework (no Linux/Windows support)
-- **RFCOMM channel lockout** — if the app crashes or disconnects uncleanly, you may need to disconnect/reconnect your earbuds via System Settings before the app can reconnect
-- **Single device** — currently supports one hardcoded device address
-- **No CNC slider** — direct CNC level control requires cloud-mediated ECDH auth (Bose restriction)
+---
 
 ## Troubleshooting
 
-**"Connecting..." stays forever**
-- Disconnect earbuds from Bluetooth (System Settings → Bluetooth → Disconnect)
-- Reconnect earbuds
-- Click "Reconnect" in the menu or restart the app
+**Stuck on “Connecting…”**  
+Disconnect the headphones in **System Settings → Bluetooth**, reconnect them, then choose **Reconnect** in ANChor Preferences (or restart the app).
 
-**No battery shown**
-- Close and reopen the menu — the app re-queries device state every time the menu opens. If it still doesn't appear, click "Reconnect".
+**Music plays, but modes don’t change**  
+The audio link can stay up while the control channel drops. Reconnect Bluetooth, then tap **Reconnect** in Preferences.
+
+**No battery in the menu bar**  
+Open the menu once to refresh. Confirm “Show Battery” is on in Preferences. If it’s still blank, reconnect.
+
+**Launch at Login doesn’t stick**  
+Allow ANChor under **System Settings → General → Login Items**. The toggle works when you run the bundled `ANChor.app` (not a raw command-line binary).
+
+---
 
 ## Acknowledgments
 
-- **[bosectl](https://github.com/aaronsb/bosectl)** by Aaron Bockelie — BMAP protocol documentation and reference implementation that made this project possible. The protocol knowledge (packet format, feature addresses, device catalog) was invaluable.
-- **[Bose-QuietComfort-Ultra-Protocol](https://github.com/docentYT/Bose-QuietComfort-Ultra-Protocol)** by docentYT — additional protocol documentation.
+ANChor is a fork of **[JimmyCalhoun/ANChor](https://github.com/JimmyCalhoun/ANChor)**. Thank you to **JimmyCalhoun** for the original menu-bar app, the first release pipeline, and the idea that Bose noise control belongs one click away on the Mac. This project builds on that foundation.
 
-## Contributing
+Protocol research that made Bose messaging possible:
 
-Contributions welcome! Especially:
-- Testing with other Bose devices (QC45, QC35, NC700, etc.)
-- Auto-discovery of paired Bose devices
-- Keyboard shortcuts / global hotkeys
-- Launch at login support
-- SwiftUI popover UI (instead of NSMenu)
+- **[bosectl](https://github.com/aaronsb/bosectl)** by Aaron Bockelie — BMAP documentation and reference implementation
+- **[Bose-QuietComfort-Ultra-Protocol](https://github.com/docentYT/Bose-QuietComfort-Ultra-Protocol)** by docentYT
+- **[quietdeck](https://github.com/m4rcelnoel/quietdeck)** — verified live audio / EQ behavior on QC Ultra 2 headphones
+
+---
+
+## Build from source
+
+For contributors and local builds:
+
+```bash
+git clone https://github.com/mrlopezco/ANChor.git
+cd ANChor
+./scripts/rebuild-and-run.sh
+```
+
+That builds a release bundle, installs to `/Applications`, and opens the app. More detail: [docs/build-and-test.md](docs/build-and-test.md). Ideas under consideration: [docs/roadmap.md](docs/roadmap.md).
+
+---
 
 ## License
 

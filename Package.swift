@@ -12,6 +12,9 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("IOBluetooth"),
                 .linkedFramework("Cocoa"),
+                .linkedFramework("SwiftUI"),
+                .linkedFramework("ServiceManagement"),
+                .linkedFramework("UserNotifications"),
             ]
         ),
     ]

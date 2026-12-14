@@ -10,6 +10,11 @@ mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
 cp .build/release/ANChor "$APP/Contents/MacOS/ANChor"
 
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ -f "$ROOT/Resources/AppIcon.icns" ]]; then
+    cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+fi
+
 cat > "$APP/Contents/Info.plist" << 'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -23,6 +28,8 @@ cat > "$APP/Contents/Info.plist" << 'XML'
     <string>ANChor</string>
     <key>CFBundleDisplayName</key>
     <string>ANChor</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleVersion</key>
     <string>1.0.0</string>
     <key>CFBundleShortVersionString</key>
@@ -34,7 +41,7 @@ cat > "$APP/Contents/Info.plist" << 'XML'
     <key>LSUIElement</key>
     <true/>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>ANChor needs Bluetooth to communicate with your earbuds for noise control.</string>
+    <string>ANChor needs Bluetooth to communicate with your Bose headphones or earbuds for noise control.</string>
 </dict>
 </plist>
 XML
