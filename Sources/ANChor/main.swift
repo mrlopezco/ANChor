@@ -75,6 +75,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOpenSettings: { [weak self] in
                 self?.openSettingsWindow()
             },
+            onPowerOff: { [weak self] in
+                self?.bose.log("UI: powerOff")
+                self?.model.isPoweringOff = true
+                self?.bose.powerOff()
+            },
             onQuit: { [weak self] in
                 self?.bose.log("UI: quit")
                 self?.bose.disconnect()
@@ -156,6 +161,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.lowBatteryLatched = false
                     self?.bose.log("Settings: reconnect")
                     self?.bose.reconnect()
+                },
+                onPowerOff: { [weak self] in
+                    self?.bose.log("Settings: powerOff")
+                    self?.model.isPoweringOff = true
+                    withAnimation(.spring(response: 0.72, dampingFraction: 0.84)) {
+                        self?.model.powerFlipUI.showPowerFace()
+                    }
+                    self?.bose.powerOff()
                 },
                 onSoundSettings: { [weak self] in
                     let url = URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!

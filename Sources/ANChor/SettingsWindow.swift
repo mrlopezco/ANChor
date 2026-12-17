@@ -40,6 +40,7 @@ struct SettingsWindowView: View {
     var onEQ: (EQPreset) -> Void
     var onApplyEQBands: (EQBands) -> Void
     var onReconnect: () -> Void
+    var onPowerOff: () -> Void
     var onSoundSettings: () -> Void
     var onRefreshDeviceInfo: () -> Void
 
@@ -161,6 +162,7 @@ struct SettingsWindowView: View {
             PreferencesSettingsPage(
                 model: model,
                 onReconnect: onReconnect,
+                onPowerOff: onPowerOff,
                 onSoundSettings: onSoundSettings
             )
         case .device:
@@ -415,6 +417,7 @@ private struct EqualizerSettingsPage: View {
 private struct PreferencesSettingsPage: View {
     @ObservedObject var model: AppModel
     var onReconnect: () -> Void
+    var onPowerOff: () -> Void
     var onSoundSettings: () -> Void
 
     var body: some View {
@@ -499,6 +502,16 @@ private struct PreferencesSettingsPage: View {
                     .controlSize(.regular)
 
                     Button {
+                        onPowerOff()
+                    } label: {
+                        Label("Power Off Headphones", systemImage: "power")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
+                    .disabled(!model.isConnected)
+                    .help("Shut down the headphones (not Noise Cancellation Off).")
+
+                    Button {
                         onSoundSettings()
                     } label: {
                         Label("Sound Settings", systemImage: "speaker.wave.2")
@@ -507,7 +520,7 @@ private struct PreferencesSettingsPage: View {
                     .controlSize(.regular)
                 }
 
-                Text("If the control channel drops while audio still plays, reconnect Bluetooth, then tap Reconnect here.")
+                Text("If the control channel drops while audio still plays, reconnect Bluetooth, then tap Reconnect here. Power Off shuts the headphones down entirely.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

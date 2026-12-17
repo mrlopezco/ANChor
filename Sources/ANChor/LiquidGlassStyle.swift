@@ -14,6 +14,51 @@ enum LG {
     static let idleFill: CGFloat = 0.07
     static let selectedStroke: CGFloat = 0.75
     static let idleStroke: CGFloat = 0.14
+
+    /// Soft glass-friendly battery tones (readable on material, not neon).
+    enum Battery {
+        static let critical = Color(red: 0.92, green: 0.32, blue: 0.36)
+        static let low = Color(red: 0.95, green: 0.72, blue: 0.22)
+        static let good = Color(red: 0.35, green: 0.78, blue: 0.48)
+
+        static func tone(for percent: Int) -> Color {
+            if percent <= 20 { return critical }
+            if percent <= 40 { return low }
+            return good
+        }
+
+        static func symbol(for percent: Int) -> String {
+            switch percent {
+            case ...10: return "battery.0"
+            case ...25: return "battery.25"
+            case ...50: return "battery.50"
+            case ...75: return "battery.75"
+            default: return "battery.100"
+            }
+        }
+    }
+}
+
+// MARK: - Power flip (no @State — ObservableObject for CLI / menu-bar builds)
+
+final class PowerFlipUIState: ObservableObject {
+    @Published var hovered = false
+    @Published var flipDegrees: Double = 0
+
+    func setHover(_ hovering: Bool) {
+        hovered = hovering
+        flipDegrees = hovering ? 180 : 0
+    }
+
+    func showPowerFace() {
+        hovered = false
+        flipDegrees = 180
+    }
+
+    func reset() {
+        hovered = false
+        flipDegrees = 0
+    }
 }
 
 // MARK: - Surfaces

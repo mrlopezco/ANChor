@@ -20,6 +20,8 @@ final class BoseManager: NSObject, IOBluetoothRFCOMMChannelDelegate {
     private var isConnecting = false
     /// If a connect was requested while one was already running, run again after.
     private var connectQueued = false
+    /// After intentional power-off, skip auto-reconnect when RFCOMM closes.
+    private var suppressReconnectAfterPowerOff = false
 
     var isConnected: Bool { channel != nil }
     var isAttemptingConnection: Bool { isConnecting }
@@ -628,6 +630,55 @@ final class BoseManager: NSObject, IOBluetoothRFCOMMChannelDelegate {
         DispatchQueue.main.async { self.onUpdate?() }
     }
 
+    func powerOff() {
+        perform(#selector(doPowerOff), on: btThread!, with: nil, waitUntilDone: false)
+    }
+
+    @objc private func doPowerOff() {
+        guard channel != nil else {
+            log("powerOff: no channel — skip")
+            return
+        }
+        suppressReconnectAfterPowerOff = true
+        log("powerOff: START [7.4] 00")
+        let resp = sendAndWait(bmapPacket(fblock: 7, func_id: 4, op: 5, payload: [0x00]))
+        let channelGone = channel == nil
+        var success = channelGone
+        if let r = resp, r.count >= 3 {
+            let op = r[2] & 0x0F
+            if op == 6 || op == 3 {
+                success = true
+            }
+            log("powerOff RX: \(r.map { String(format: "%02x", $0) }.joined(separator: " "))")
+        } else if !channelGone {
+            log("powerOff RX: nil")
+        }
+
+        if success {
+            log("✅ powerOff")
+            stopPollTimer()
+            stopReconnectTimer()
+            if channel != nil {
+                _ = channel?.close()
+                channel = nil
+            }
+            batteryPrimary = -1
+            batteryLeft = -1
+            batteryRight = -1
+            batteryCase = -1
+            hasEQ = false
+            // Keep suppress flag until rfcommChannelClosed (if it fires after close),
+            // or clear now if the channel already dropped during sendAndWait.
+            if channelGone {
+                suppressReconnectAfterPowerOff = false
+            }
+        } else {
+            suppressReconnectAfterPowerOff = false
+            log("❌ powerOff failed")
+        }
+        DispatchQueue.main.async { self.onUpdate?() }
+    }
+
     func disconnect() {
         stopPollTimer()
         stopReconnectTimer()
@@ -647,6 +698,7 @@ final class BoseManager: NSObject, IOBluetoothRFCOMMChannelDelegate {
     }
 
     @objc private func doForcedReconnect() {
+        suppressReconnectAfterPowerOff = false
         stopPollTimer()
         closeChannelIfNeeded()
         reconnectAttempt = 0
@@ -677,7 +729,13 @@ final class BoseManager: NSObject, IOBluetoothRFCOMMChannelDelegate {
         log("CLOSED")
         channel = nil
         stopPollTimer()
-        startReconnectTimer()
+        if suppressReconnectAfterPowerOff {
+            log("Skipping auto-reconnect after powerOff")
+            suppressReconnectAfterPowerOff = false
+            stopReconnectTimer()
+        } else {
+            startReconnectTimer()
+        }
         DispatchQueue.main.async { self.onUpdate?() }
     }
 

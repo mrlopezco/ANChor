@@ -21,6 +21,7 @@ ANChor is a lightweight macOS app that sits in the menu bar and lets you switch 
 ## What you can do
 
 - **Noise Cancellation, Transparency, or Off** — same ideas as Apple’s Control Center, in one click
+- **Power Off headphones** — shut them down from the menu bar or Settings (separate from Noise Off)
 - **Noise Level slider** — blend between cancellation and transparency (0–10)
 - **Spatial Audio** — Bose Immersion and Cinema modes
 - **Equalizer** — quick presets (Flat, Bass Boost, Podcast, Bright), a drag-to-tune curve, and two named custom slots

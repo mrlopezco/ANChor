@@ -8,6 +8,8 @@ import SwiftUI
 final class AppModel: ObservableObject {
     @Published var isConnected = false
     @Published var isConnecting = false
+    /// True while a Power Off command is in flight / UI shows “Turning off…”.
+    @Published var isPoweringOff = false
     @Published var deviceName = "Bose Device"
     @Published var currentMode: NoiseMode = .quiet
     @Published var isCustomMode = false
@@ -50,6 +52,7 @@ final class AppModel: ObservableObject {
     @Published var settingsPage: SettingsPage = .audio
 
     let equalizerUI = EqualizerUIState()
+    let powerFlipUI = PowerFlipUIState()
 
     @Published private(set) var eqCustomSlots: [EQCustomSlot?] = [nil, nil]
     @Published var eqSlotDraftNames: [String] = ["Custom 1", "Custom 2"]
@@ -74,8 +77,14 @@ final class AppModel: ObservableObject {
     }
 
     func sync(from bose: BoseManager) {
+        let wasConnected = isConnected
         isConnected = bose.isConnected
         isConnecting = bose.isAttemptingConnection
+        // Clear “Turning off…” only after a fresh reconnect, not mid-command.
+        if isConnected && !wasConnected {
+            isPoweringOff = false
+            powerFlipUI.reset()
+        }
         deviceName = bose.deviceName
         currentMode = bose.currentMode
         isCustomMode = bose.isCustomMode
